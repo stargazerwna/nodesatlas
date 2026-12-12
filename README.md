@@ -36,6 +36,8 @@ No database is needed for a single local site: `nodes.local.json` persists node 
 
 To delete a node, select it, open the three-dots menu in the device inspector, then choose **Delete device** and confirm. The removal is saved to `nodes.local.json`.
 
+Open **SSH Terminal** in the sidebar, or right-click a node and choose **SSH**, to start a terminal session inside the app. Each session gets its own tab. Selecting text copies it, right-click pastes, and Ctrl+Shift+C / Ctrl+Shift+V also work. On Linux hosts, the bar under the terminal shows live hostname, CPU (with a short history graph), memory, upload/download rate, uptime, logged-in users, and disk usage, sampled every 3 seconds from `/proc` over a separate channel of the same SSH connection. Hosts without `/proc`, such as RouterOS, still get a working terminal without the stats. Usernames and ports are remembered per host; passwords are never saved. Host keys are accepted without a known-hosts check, and the SHA256 fingerprint is printed at the top of each session so you can verify it.
+
 Right-click a node and select **Duplicate** to create a persisted copy, offset slightly from the original.
 
 Dragging a node to a new position saves its canvas coordinates to `nodes.local.json` when you release it.

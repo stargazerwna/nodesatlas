@@ -15,9 +15,13 @@
     "package:linux": "npm run build && electron-builder --linux flatpak"
   },
   "dependencies": {
-    "net-snmp": "^3.26.0"
+    "net-snmp": "^3.26.0",
+    "ssh2": "^1.17.0",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "electron": "^37.2.1",
     "electron-builder": "^26.0.0",
     "vite": "^7.0.0"
@@ -34,6 +38,7 @@
       "dist/**/*",
       "build/**/*",
       "server.js",
+      "ssh-bridge.js",
       "nodes.example.json",
       "links.example.json",
       "electron/**/*",

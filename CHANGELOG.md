@@ -1,6 +1,12 @@
 # Changelog
 
 All notable changes to nodesAtlas are documented in this file.
+## [Unreleased]
+
+### Added
+
+- Add an integrated SSH terminal view with tabbed sessions (sidebar **SSH Terminal**, or right-click a device and choose **SSH**). A status bar under the terminal shows live remote stats for Linux hosts: hostname, CPU with history graph, memory, upload/download rates, uptime, logged-in users, and disk usage per mount.
+
 ## [1.5.1] - 2026-09-27
 
 ### Added

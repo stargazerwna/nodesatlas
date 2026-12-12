@@ -3,6 +3,7 @@ import licenseText from '../LICENSE?raw';
 import changelogText from '../CHANGELOG.md?raw';
 import { version as appVersion } from '../package.json';
 import { checkForRelease } from './releases.js';
+import { mountSshView, hideSshView, openConnectForm, getSshSessionCount, onSshSessionsChanged } from './ssh.js';
 
 let availableRelease = null;
 
@@ -221,6 +222,24 @@ function renderNotReadyView(view) {
   return `<div class="feature-landing"><div class="feature-landing-mark">${view === 'events' ? '◴' : '▥'}</div><p class="section-label">WORKSPACE / ${title.toUpperCase()}</p><h1>${title} are on the way</h1><p>${description}</p><span class="feature-landing-status">NOT READY YET</span><button class="primary-btn" id="return-to-topology">← <span>Back to topology</span></button></div>`;
 }
 
+function renderSshBadge() {
+  const count = getSshSessionCount();
+  return count ? `<em class="ssh-count">${count}</em>` : '';
+}
+
+function openSshSession(target = {}) {
+  openConnectForm(target);
+  activeView = 'ssh';
+  render();
+}
+
+onSshSessionsChanged(() => {
+  const navItem = document.querySelector('.nav-item[data-view="ssh"]');
+  if (!navItem) return;
+  navItem.querySelector('.ssh-count')?.remove();
+  navItem.insertAdjacentHTML('beforeend', renderSshBadge());
+});
+
 function renderStatusBar() {
   const selected = nodes.find((node) => node.id === selectedId);
   const showNodeInfo = activeView === 'topology' && selected;
@@ -263,9 +282,9 @@ function render() {
       <span id="release-indicator-slot" role="status">${renderReleaseIndicator()}</span>
       <div class="top-actions"><label class="theme-control">Theme <select id="theme-select" aria-label="Color theme">${['system', 'light', 'dark'].map((theme) => `<option value="${theme}" ${themePreference === theme ? 'selected' : ''}>${theme[0].toUpperCase() + theme.slice(1)}</option>`).join('')}</select></label><span class="live"><i></i> LIVE</span><button class="icon-button" title="Notifications">♧<b>2</b></button><button class="avatar" title="Account">SA</button></div>
     </header>
-    <main class="workspace" style="grid-template-columns:${sidebarWidth}px 6px minmax(400px,1fr) ${inspectorOpen ? `6px ${inspectorWidth}px` : '0px'}">
+    <main class="workspace" style="grid-template-columns:${sidebarWidth}px 6px minmax(400px,1fr) ${inspectorOpen && activeView === 'topology' ? `6px ${inspectorWidth}px` : '0px'}">
       <aside class="sidebar">
-        <div class="nav-section"><span class="section-label">WORKSPACE</span><button class="nav-item ${activeView === 'topology' ? 'active' : ''}" data-view="topology">⌘ <span>Topology</span></button><button class="nav-item ${activeView === 'events' ? 'active' : ''}" data-view="events">◴ <span>Events</span><em>12</em></button><button class="nav-item ${activeView === 'reports' ? 'active' : ''}" data-view="reports">▥ <span>Reports</span></button></div>
+        <div class="nav-section"><span class="section-label">WORKSPACE</span><button class="nav-item ${activeView === 'topology' ? 'active' : ''}" data-view="topology">⌘ <span>Topology</span></button><button class="nav-item ${activeView === 'events' ? 'active' : ''}" data-view="events">◴ <span>Events</span><em>12</em></button><button class="nav-item ${activeView === 'reports' ? 'active' : ''}" data-view="reports">▥ <span>Reports</span></button><button class="nav-item ${activeView === 'ssh' ? 'active' : ''}" data-view="ssh" title="Integrated SSH terminal">&gt;_ <span>SSH Terminal</span>${renderSshBadge()}</button></div>
         <div class="nav-section palette"><span class="section-label">ADD TO MAP</span>${Object.entries(nodeTypes).map(([key, item]) => `<button class="tool" draggable="true" data-type="${key}"><span class="tool-icon ${item.className}">${item.icon}</span>${item.label}<small>Drag</small></button>`).join('')}</div>
         <div class="sidebar-footer"><span>MONITORED HOSTS</span><strong>${nodes.length}</strong><div class="health-bar">${[['healthy', hostHealth.online], ['warn', hostHealth.degraded], ['down', hostHealth.offline]].filter(([, count]) => count > 0).map(([className, count]) => `<i class="${className}" style="flex:${count}"></i>`).join('') || '<i></i>'}</div><small>${hostHealth.online} online · ${hostHealth.degraded} degraded · ${hostHealth.offline} offline</small></div>
       </aside>
@@ -273,7 +292,7 @@ function render() {
       <section class="content">
         ${activeView === 'topology' ? `${renderWorkspaceTabs()}
           <div class="canvas-toolbar"><div><h1>Site topology</h1><p>Live infrastructure overview <span>Updated just now</span></p></div><div class="toolbar-actions">${selectedNodeIds.size ? `<button class="outline-btn delete-selection" id="delete-selection">× <span>Delete ${selectedNodeIds.size} device${selectedNodeIds.size === 1 ? '' : 's'}</span></button>` : ''}${selected && inspectorCollapsed ? '<button class="outline-btn" id="show-inspector" title="Show device details">▤</button>' : ''}<button class="outline-btn" id="fit-map">⊙</button><button class="outline-btn" id="discover-toolbar" title="Discover CDP, LLDP, or MNDP neighbors">⌕ <span>Discover</span></button><button class="outline-btn" id="ping-toolbar" title="Ping any address">⌁ <span>Ping</span></button><button class="outline-btn" id="traceroute-toolbar" title="Traceroute to any address">⇥ <span>Traceroute</span></button><button class="outline-btn ${linking ? 'selected-tool' : ''}" id="connect-mode">⌁ <span>${linking ? 'Select target' : 'Connect'}</span></button><button class="primary-btn" id="add-device">＋ <span>Device</span></button></div></div>
-          <div class="canvas-wrap" id="canvas-wrap"><div class="canvas" id="canvas" style="width:${zoom * 100}%;height:${zoom * 100}%"><svg class="links" id="links" aria-label="Network links"></svg><div class="selection-marquee" id="selection-marquee" aria-hidden="true"></div>${renderCanvasContents()}</div></div>` : renderNotReadyView(activeView)}
+          <div class="canvas-wrap" id="canvas-wrap"><div class="canvas" id="canvas" style="width:${zoom * 100}%;height:${zoom * 100}%"><svg class="links" id="links" aria-label="Network links"></svg><div class="selection-marquee" id="selection-marquee" aria-hidden="true"></div>${renderCanvasContents()}</div></div>` : activeView === 'ssh' ? '<div class="ssh-slot" id="ssh-slot"></div>' : renderNotReadyView(activeView)}
       </section>
       ${activeView === 'topology' && inspectorOpen ? '<div class="resize-handle" id="inspector-handle"></div>' : ''}
       ${activeView === 'topology' && inspectorOpen ? `<aside class="inspector">
@@ -293,6 +312,9 @@ function render() {
     ${licenseOpen ? renderLicenseDialog() : ''}${windImportOpen ? renderWindImportDialog() : ''}${dudeImportOpen ? renderDudeImportDialog() : ''}${renderTaskProgress()}`;
   bindEvents();
   if (activeView === 'topology') drawLinks();
+  // The SSH view is a persistent element laid over this slot so re-renders never reset live terminals.
+  if (activeView === 'ssh') mountSshView(document.querySelector('#ssh-slot'));
+  else hideSshView();
   const wrap = document.querySelector('#canvas-wrap');
   if (wrap) { wrap.scrollLeft = scrollLeft; wrap.scrollTop = scrollTop; }
   if (preservedField) {
@@ -401,7 +423,7 @@ function renderContextMenu() {
   if (!contextMenu) return '';
   const wirelessClientsButton = contextMenu.platform === 'mikrotik' || contextMenu.platform === 'openwrt' ? '<button id="wireless-clients-node">📶 <span>Wireless clients</span></button>' : '';
   const torchButton = contextMenu.platform === 'mikrotik' ? '<button id="torch-node">🔥 <span>Torch</span></button>' : '';
-  return `<div class="node-menu" style="left:${contextMenu.x}px;top:${contextMenu.y}px"><button id="open-node-gui">↗ <span>Open GUI</span></button><button id="open-node-settings">⚙ <span>Settings</span></button><button id="duplicate-node">▣ <span>Duplicate</span></button><button id="ping-node">⌁ <span>Ping ${escapeHtml(contextMenu.name)}</span></button><button id="traceroute-node">⇥ <span>Traceroute</span></button><button id="discover-node">⌕ <span>Discover neighbors</span></button>${torchButton}${wirelessClientsButton}<hr /><button class="danger" id="delete-node-menu">× <span>Delete device</span></button></div>`;
+  return `<div class="node-menu" style="left:${contextMenu.x}px;top:${contextMenu.y}px"><button id="open-node-gui">↗ <span>Open GUI</span></button><button id="open-node-settings">⚙ <span>Settings</span></button><button id="duplicate-node">▣ <span>Duplicate</span></button><button id="ping-node">⌁ <span>Ping ${escapeHtml(contextMenu.name)}</span></button><button id="traceroute-node">⇥ <span>Traceroute</span></button><button id="ssh-node">&gt;_ <span>SSH</span></button><button id="discover-node">⌕ <span>Discover neighbors</span></button>${torchButton}${wirelessClientsButton}<hr /><button class="danger" id="delete-node-menu">× <span>Delete device</span></button></div>`;
 }
 
 function getNodeGuiUrl(ip, guiPort, guiSsl) {
@@ -973,6 +995,12 @@ function bindEvents() {
     }
     render();
     setTimeout(() => { pingFeedback = ''; render(); }, 4000);
+  });
+  const sshButton = document.querySelector('#ssh-node');
+  if (sshButton) sshButton.addEventListener('click', () => {
+    const node = contextMenu;
+    contextMenu = null;
+    openSshSession({ host: node.ip || '', nodeName: node.name });
   });
   const settingsButton = document.querySelector('#open-node-settings');
   if (settingsButton) settingsButton.addEventListener('click', () => {

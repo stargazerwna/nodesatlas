@@ -11,7 +11,7 @@ app.whenReady().then(async () => {
   await win.loadURL('about:blank');
   const source = fs.readFileSync(path.join(__dirname,'../src/main.js'),'utf8').replace(/^import .*;\r?\n/gm,'');
   const css = fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8');
-  await run(`document.body.innerHTML='<div id="app"></div>'; const style=document.createElement('style'); style.textContent=${JSON.stringify(css)}; document.head.append(style); window.fetch=async()=>{throw Error('offline fixture')}; const licenseText='test'; const appVersion='1.2.1'; const checkForRelease=async()=>null; ${source}`);
+  await run(`document.body.innerHTML='<div id="app"></div>'; const style=document.createElement('style'); style.textContent=${JSON.stringify(css)}; document.head.append(style); window.fetch=async()=>{throw Error('offline fixture')}; const licenseText='test'; const appVersion='1.2.1'; const checkForRelease=async()=>null; const mountSshView=()=>{}; const hideSshView=()=>{}; const openConnectForm=()=>{}; const getSshSessionCount=()=>0; const onSshSessionsChanged=()=>{}; ${source}`);
   await new Promise(r=>setTimeout(r,100));
   async function click(selector, padding = false) {
    const p=await run(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+(${padding} ? 4 : r.width/2)),y:Math.round(r.y+r.height/2)}})()`);

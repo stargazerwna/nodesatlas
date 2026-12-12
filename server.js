@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promises as dnsPromises } from 'node:dns';
 import snmp from 'net-snmp';
+import { attachSshBridge } from './ssh-bridge.js';
 
 // Resolve defaults relative to this file's own directory, not process.cwd() (which can be
 // a temp extraction folder for packaged/portable builds and would otherwise break lookups).
@@ -1524,6 +1525,8 @@ const server = http.createServer(async (request, response) => {
   }
   send(response, 404, { error: 'Not found' });
 });
+
+attachSshBridge(server);
 
 server.on('error', (error) => {
   if (error.code === 'EADDRINUSE') {
