@@ -1380,17 +1380,26 @@ function enableDialogChrome() {
       });
     }
 
-    new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      // Guard against collapsing to a near-invisible size (e.g. during a transient re-render).
-      const width = Math.max(100, Math.round(entry.contentRect.width));
-      const height = Math.max(200, Math.round(entry.contentRect.height));
-      state.width = `${width}px`;
-      state.height = `${height}px`;
-      if (width > Math.round(entry.contentRect.width)) box.style.width = state.width;
-      if (height > Math.round(entry.contentRect.height)) box.style.height = state.height;
-    }).observe(box);
+    // Dialogs size to their content (up to the CSS max-height) unless the user drags the resize
+    // grip; only then is the size remembered. Recording every observed size would freeze a dialog
+    // at whatever height it had on first open, so results loaded later only scrolled.
+    box.addEventListener('pointerdown', (event) => {
+      const rect = box.getBoundingClientRect();
+      if (rect.right - event.clientX > 20 || rect.bottom - event.clientY > 20) return;
+      const startWidth = rect.width;
+      const startHeight = rect.height;
+      const onUp = () => {
+        document.removeEventListener('pointerup', onUp);
+        const { width, height } = box.getBoundingClientRect();
+        if (Math.abs(width - startWidth) < 2 && Math.abs(height - startHeight) < 2) return;
+        // Guard against collapsing to a near-invisible size.
+        state.width = `${Math.max(100, Math.round(width))}px`;
+        state.height = `${Math.max(120, Math.round(height))}px`;
+        box.style.width = state.width;
+        box.style.height = state.height;
+      };
+      document.addEventListener('pointerup', onUp);
+    });
   });
 }
 
